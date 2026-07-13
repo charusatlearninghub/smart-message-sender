@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Contact Manager</title>
+
+<link rel="stylesheet" href="style.css">
+
+<link
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
+rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="topbar">
+
+        <h1>
+            <i class="fa-solid fa-address-book"></i>
+            Contact Manager
+        </h1>
+
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <input
+            type="text"
+            id="search"
+            placeholder="Search Contact...">
+        </div>
+
+    </div>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h2 id="total">0</h2>
+            <p>Total Contacts</p>
+        </div>
+
+        <div class="card">
+            <h2 id="pending">0</h2>
+            <p>Pending</p>
+        </div>
+
+        <div class="card">
+            <h2 id="done">0</h2>
+            <p>Completed</p>
+        </div>
+
+    </div>
+
+    <div class="toolbar">
+
+        <button id="addBtn">
+            <i class="fa-solid fa-plus"></i>
+            Add Contact
+        </button>
+
+        <button id="exportBtn">
+            <i class="fa-solid fa-download"></i>
+            Export CSV
+        </button>
+
+        <label class="import">
+            <i class="fa-solid fa-upload"></i>
+            Import CSV
+            <input
+            type="file"
+            id="csvFile"
+            accept=".csv"
+            hidden>
+        </label>
+
+        <button id="resetBtn">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset Status
+        </button>
+
+        <button id="clearBtn">
+            <i class="fa-solid fa-trash"></i>
+            Clear All
+        </button>
+
+    </div>
+
+    <div class="message-section">
+
+        <h3>
+            <i class="fa-brands fa-whatsapp"></i>
+            WhatsApp Default Message
+        </h3>
+
+        <textarea
+        id="waMessage"
+        placeholder="Hello {name}, 👋&#10;&#10;Today's fresh leads are available.&#10;&#10;Reply YES if interested."></textarea>
+
+        <button id="saveMessageBtn">
+            <i class="fa-solid fa-floppy-disk"></i>
+            Save Message
+        </button>
+
+    </div>
+
+    <div id="contactList" class="contact-list"></div>
+
+    <!-- Progress -->
+
+    <div class="progress-section">
+
+        <div class="progress-text">
+
+            Progress
+
+            <span id="progressText">0%</span>
+
+        </div>
+
+        <div class="progress">
+
+            <div
+            id="progressBar"
+            class="progress-bar">
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Theme -->
+
+    <div class="theme-switch">
+
+        <button id="themeBtn">
+            🌙 Dark Mode
+        </button>
+
+    </div>
+
+</div>
+
+<!-- Add Contact Popup -->
+
+<div class="popup" id="popup">
+
+    <div class="popup-content">
+
+        <h2>Add Contact</h2>
+
+        <input
+        type="text"
+        id="name"
+        placeholder="Name">
+
+        <input
+        type="text"
+        id="phone"
+        placeholder="Phone">
+
+        <textarea
+        id="note"
+        placeholder="Notes"></textarea>
+
+        <button id="saveContact">
+            Save Contact
+        </button>
+
+    </div>
+
+</div>
+
+<!-- Edit Contact Popup -->
+
+<div class="popup" id="editPopup">
+
+    <div class="popup-content">
+
+        <h2>Edit Contact</h2>
+
+        <label for="editName">Name</label>
+        <input type="text" id="editName" placeholder="Name">
+
+        <label for="editPhone">Phone</label>
+        <input type="text" id="editPhone" placeholder="Phone">
+
+        <label for="editNote">Note</label>
+        <textarea id="editNote" placeholder="Notes"></textarea>
+
+        <div class="modal-actions">
+            <button type="button" id="cancelEdit" class="btn-cancel">Cancel</button>
+            <button type="button" id="saveEdit" class="btn-save">Save</button>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Confirm Modal -->
+
+<div class="popup" id="confirmModal">
+
+    <div class="popup-content confirm-content">
+
+        <h2 id="confirmTitle">Delete Contact</h2>
+
+        <p id="confirmMessage">Are you sure?</p>
+
+        <div class="modal-actions">
+            <button type="button" id="confirmCancel" class="btn-cancel">Cancel</button>
+            <button type="button" id="confirmOk" class="btn-danger">Delete</button>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Toast -->
+
+<div id="toast" class="toast">
+    Saved Successfully
+</div>
+
+<script src="script.js"></script>
+
+</body>
+
+</html>
