@@ -1,699 +1,621 @@
 // =============================
-// Contact Manager
+// Shared Application Logic
 // =============================
 
-let contacts = JSON.parse(localStorage.getItem("contacts")) || [];
+const PAGE_SIZE = 25;
 
-const DEFAULT_WA_MESSAGE =
-`Hello {name}, 👋
-
-Today's fresh leads are available.
-
-Reply YES if interested.`;
-
-let waMessage = localStorage.getItem("waMessage") || DEFAULT_WA_MESSAGE;
-
-const contactList = document.getElementById("contactList");
-const popup = document.getElementById("popup");
-const editPopup = document.getElementById("editPopup");
-const confirmModal = document.getElementById("confirmModal");
-
-const addBtn = document.getElementById("addBtn");
-const saveBtn = document.getElementById("saveContact");
-
-const search = document.getElementById("search");
-
-const total = document.getElementById("total");
-const pending = document.getElementById("pending");
-const done = document.getElementById("done");
-
+let contacts = loadContacts();
 let editingId = null;
 let confirmResolve = null;
 
 // =============================
-// WhatsApp Message
+// Navigation
 // =============================
 
-const waMessageBox = document.getElementById("waMessage");
+function updateNavCounts() {
+  contacts = loadContacts();
+  const stats = getStats(contacts);
 
-waMessageBox.value = waMessage;
+  const pendingEl = document.getElementById("navPendingCount");
+  const completedEl = document.getElementById("navCompletedCount");
 
-document.getElementById("saveMessageBtn").onclick = () => {
-
-waMessage = waMessageBox.value.trim();
-
-if(waMessage === ""){
-
-toastWarning("Message cannot be empty");
-
-return;
-
+  if (pendingEl) pendingEl.textContent = stats.pending;
+  if (completedEl) completedEl.textContent = stats.completed;
 }
 
-localStorage.setItem("waMessage", waMessage);
+function getPageType() {
+  const page = document.body.dataset.page;
+  if (page !== "pending") return page;
 
-toast("WhatsApp message saved");
+  const params = new URLSearchParams(window.location.search);
+  return params.get("view") === "all" ? "all" : "pending";
+}
 
-};
+function initNav() {
+  updateNavCounts();
+
+  const pageType = getPageType();
+  const currentPage = document.body.dataset.page;
+
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    link.classList.toggle("active", link.dataset.page === currentPage);
+  });
+
+  document.querySelectorAll(".filter-tab").forEach((tab) => {
+    tab.classList.toggle("active", tab.dataset.filter === pageType);
+  });
+}
 
 // =============================
-// Custom Confirm Modal
+// Toast
+// =============================
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+
+  t.innerHTML = msg;
+  t.className = "toast";
+  t.style.display = "block";
+
+  setTimeout(() => {
+    t.style.display = "none";
+  }, 2000);
+}
+
+function toastWarning(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+
+  t.innerHTML = msg;
+  t.className = "toast toast-warning";
+  t.style.display = "block";
+
+  setTimeout(() => {
+    t.style.display = "none";
+  }, 2500);
+}
+
+// =============================
+// Confirm Modal
 // =============================
 
 function showConfirm(title, message, okLabel = "Delete") {
+  return new Promise((resolve) => {
+    const confirmModal = document.getElementById("confirmModal");
+    if (!confirmModal) {
+      resolve(window.confirm(message));
+      return;
+    }
 
-return new Promise((resolve) => {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMessage").textContent = message;
+    document.getElementById("confirmOk").textContent = okLabel;
 
-document.getElementById("confirmTitle").textContent = title;
-document.getElementById("confirmMessage").textContent = message;
-document.getElementById("confirmOk").textContent = okLabel;
-
-confirmModal.style.display = "flex";
-confirmResolve = resolve;
-
-});
-
+    confirmModal.style.display = "flex";
+    confirmResolve = resolve;
+  });
 }
 
-document.getElementById("confirmOk").onclick = () => {
+function initConfirmModal() {
+  const confirmOk = document.getElementById("confirmOk");
+  const confirmCancel = document.getElementById("confirmCancel");
+  const confirmModal = document.getElementById("confirmModal");
 
-confirmModal.style.display = "none";
+  if (!confirmModal) return;
 
-if(confirmResolve) confirmResolve(true);
-confirmResolve = null;
+  confirmOk.onclick = () => {
+    confirmModal.style.display = "none";
+    if (confirmResolve) confirmResolve(true);
+    confirmResolve = null;
+  };
 
-};
-
-document.getElementById("confirmCancel").onclick = () => {
-
-confirmModal.style.display = "none";
-
-if(confirmResolve) confirmResolve(false);
-confirmResolve = null;
-
-};
-
-// =============================
-// Open Popup
-// =============================
-
-addBtn.onclick = () => {
-
-popup.style.display = "flex";
-
-};
-
-// Close popup on backdrop click
-
-window.onclick = (e)=>{
-
-if(e.target === popup) popup.style.display = "none";
-if(e.target === editPopup) editPopup.style.display = "none";
-if(e.target === confirmModal) {
-
-confirmModal.style.display = "none";
-if(confirmResolve) confirmResolve(false);
-confirmResolve = null;
-
-}
-
-};
-
-// =============================
-// Save Contact
-// =============================
-
-saveBtn.onclick = ()=>{
-
-const name=document.getElementById("name").value.trim();
-
-const phone=document.getElementById("phone").value.trim();
-
-const note=document.getElementById("note").value.trim();
-
-if(name=="" || phone==""){
-
-toastWarning("Please Fill All Details");
-
-return;
-
-}
-
-contacts.push({
-
-id:Date.now(),
-
-name,
-
-phone,
-
-note,
-
-status:"Pending"
-
-});
-
-saveStorage();
-
-popup.style.display="none";
-
-document.getElementById("name").value="";
-document.getElementById("phone").value="";
-document.getElementById("note").value="";
-
-render();
-
-toast("Contact saved successfully");
-
-};
-
-// =============================
-// Save Local Storage
-// =============================
-
-function saveStorage(){
-
-localStorage.setItem(
-
-"contacts",
-
-JSON.stringify(contacts)
-
-);
-
+  confirmCancel.onclick = () => {
+    confirmModal.style.display = "none";
+    if (confirmResolve) confirmResolve(false);
+    confirmResolve = null;
+  };
 }
 
 // =============================
-// Delete Contact
+// Add / Edit Modals
 // =============================
 
-async function deleteContact(id){
+function initAddModal() {
+  const popup = document.getElementById("popup");
+  const addBtn = document.getElementById("addBtn");
+  const saveBtn = document.getElementById("saveContact");
 
-const c = contacts.find(x=>x.id==id);
-const name = c ? c.name : "this contact";
+  if (!popup || !addBtn || !saveBtn) return;
 
-if(!await showConfirm("Delete Contact", `Delete ${name}?`)) return;
+  addBtn.onclick = () => {
+    popup.style.display = "flex";
+  };
 
-contacts = contacts.filter(
+  saveBtn.onclick = () => {
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const note = document.getElementById("note").value.trim();
 
-c=>c.id!=id
+    if (name === "" || phone === "") {
+      toastWarning("Please fill all required details");
+      return;
+    }
 
-);
+    contacts = loadContacts();
+    addContact(contacts, { name, phone, note });
+    contacts = loadContacts();
 
-saveStorage();
+    popup.style.display = "none";
+    document.getElementById("name").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("note").value = "";
 
-render();
+    refreshCurrentPage();
+    toast("Contact saved successfully");
+  };
+}
 
-toast("Contact deleted");
+function initEditModal() {
+  const editPopup = document.getElementById("editPopup");
+  if (!editPopup) return;
 
+  document.getElementById("cancelEdit").onclick = () => {
+    editPopup.style.display = "none";
+    editingId = null;
+  };
+
+  document.getElementById("saveEdit").onclick = () => {
+    const name = document.getElementById("editName").value.trim();
+    const phone = document.getElementById("editPhone").value.trim();
+    const note = document.getElementById("editNote").value.trim();
+
+    if (name === "" || phone === "") {
+      toastWarning("Please fill all required details");
+      return;
+    }
+
+    contacts = loadContacts();
+    updateContact(contacts, editingId, { name, phone, note });
+    contacts = loadContacts();
+
+    editPopup.style.display = "none";
+    editingId = null;
+
+    refreshCurrentPage();
+    toast("Contact updated successfully");
+  };
+}
+
+function editContact(id) {
+  contacts = loadContacts();
+  const contact = contacts.find((c) => c.id === id);
+  if (!contact) return;
+
+  editingId = id;
+  document.getElementById("editName").value = contact.name;
+  document.getElementById("editPhone").value = contact.phone;
+  document.getElementById("editNote").value = contact.note || "";
+  document.getElementById("editPopup").style.display = "flex";
+}
+
+async function deleteContactById(id) {
+  contacts = loadContacts();
+  const contact = contacts.find((c) => c.id === id);
+  const name = contact ? contact.name : "this contact";
+
+  if (!(await showConfirm("Delete Contact", `Delete ${name}?`))) return;
+
+  contacts = deleteContact(contacts, id);
+  refreshCurrentPage();
+  toast("Contact deleted");
+}
+
+function handleContactAction(event) {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+
+  const action = button.dataset.action;
+  const id = Number(button.dataset.id);
+
+  if (action === "edit") editContact(id);
+  if (action === "delete") deleteContactById(id);
+  if (action === "whatsapp") {
+    contacts = loadContacts();
+    contacts = sendWhatsApp(contacts, id);
+    refreshCurrentPage();
+  }
+}
+
+function initModalBackdrop() {
+  window.addEventListener("click", (e) => {
+    const popup = document.getElementById("popup");
+    const editPopup = document.getElementById("editPopup");
+    const confirmModal = document.getElementById("confirmModal");
+
+    if (e.target === popup) popup.style.display = "none";
+    if (e.target === editPopup) editPopup.style.display = "none";
+    if (e.target === confirmModal) {
+      confirmModal.style.display = "none";
+      if (confirmResolve) confirmResolve(false);
+      confirmResolve = null;
+    }
+  });
 }
 
 // =============================
-// Complete Contact
+// Home Dashboard
 // =============================
 
-function completeContact(id){
+function updateDashboard() {
+  contacts = loadContacts();
+  const stats = getStats(contacts);
 
-contacts = contacts.map(c=>{
+  const totalEl = document.getElementById("total");
+  const pendingEl = document.getElementById("pending");
+  const doneEl = document.getElementById("done");
+  const completionEl = document.getElementById("completionPercent");
+  const progressBar = document.getElementById("progressBar");
+  const progressText = document.getElementById("progressText");
 
-if(c.id==id){
-
-c.status="Completed";
-
+  if (totalEl) totalEl.textContent = stats.total;
+  if (pendingEl) pendingEl.textContent = stats.pending;
+  if (doneEl) doneEl.textContent = stats.completed;
+  if (completionEl) completionEl.textContent = `${stats.completionPercent}%`;
+  if (progressBar) progressBar.style.width = `${stats.completionPercent}%`;
+  if (progressText) progressText.textContent = `${stats.completionPercent}%`;
 }
 
-return c;
+function initHomePage() {
+  const waMessageBox = document.getElementById("waMessage");
+  const saveMessageBtn = document.getElementById("saveMessageBtn");
 
-});
+  if (waMessageBox) waMessageBox.value = getWaMessage();
 
-saveStorage();
+  if (saveMessageBtn) {
+    saveMessageBtn.onclick = () => {
+      const message = waMessageBox.value.trim();
+      if (message === "") {
+        toastWarning("Message cannot be empty");
+        return;
+      }
+      saveWaMessage(message);
+      toast("WhatsApp message saved");
+    };
+  }
 
-render();
+  const exportBtn = document.getElementById("exportBtn");
+  if (exportBtn) {
+    exportBtn.onclick = () => {
+      contacts = loadContacts();
+      const csv = exportContactsCsv(contacts);
+      const blob = new Blob([csv]);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "contacts.csv";
+      a.click();
+      toast("Contacts exported");
+    };
+  }
 
-toast("Contact marked as completed");
+  const csvFile = document.getElementById("csvFile");
+  if (csvFile) {
+    csvFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
 
-}
+      const reader = new FileReader();
+      reader.onload = () => {
+        contacts = loadContacts();
+        const rows = reader.result.split("\n");
+        rows.shift();
+        importContactsFromRows(contacts, rows.filter((r) => r.trim()));
+        contacts = loadContacts();
+        refreshCurrentPage();
+        toast("Contacts imported");
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+  }
 
-// =============================
-// Edit Contact
-// =============================
+  const resetBtn = document.getElementById("resetBtn");
+  if (resetBtn) {
+    resetBtn.onclick = async () => {
+      if (!(await showConfirm("Reset Status", "Reset all contacts to Pending?", "Reset"))) return;
+      contacts = loadContacts();
+      resetAllStatus(contacts);
+      contacts = loadContacts();
+      refreshCurrentPage();
+      toast("All contacts reset to Pending");
+    };
+  }
 
-function editContact(id){
+  const clearBtn = document.getElementById("clearBtn");
+  if (clearBtn) {
+    clearBtn.onclick = async () => {
+      if (!(await showConfirm("Clear All", "Delete ALL contacts?", "Delete All"))) return;
+      contacts = clearAllContacts();
+      refreshCurrentPage();
+      toast("All contacts deleted");
+    };
+  }
 
-const c = contacts.find(x=>x.id==id);
-
-if(!c) return;
-
-editingId = id;
-
-document.getElementById("editName").value = c.name;
-document.getElementById("editPhone").value = c.phone;
-document.getElementById("editNote").value = c.note || "";
-
-editPopup.style.display = "flex";
-
-}
-
-document.getElementById("cancelEdit").onclick = () => {
-
-editPopup.style.display = "none";
-editingId = null;
-
-};
-
-document.getElementById("saveEdit").onclick = () => {
-
-const name = document.getElementById("editName").value.trim();
-const phone = document.getElementById("editPhone").value.trim();
-const note = document.getElementById("editNote").value.trim();
-
-if(name==="" || phone===""){
-
-toastWarning("Please Fill All Details");
-
-return;
-
-}
-
-const c = contacts.find(x=>x.id==editingId);
-
-if(!c) return;
-
-c.name = name;
-c.phone = phone;
-c.note = note;
-
-saveStorage();
-
-editPopup.style.display = "none";
-editingId = null;
-
-render();
-
-toast("Contact updated successfully");
-
-};
-
-// =============================
-// Dashboard
-// =============================
-
-function dashboard(){
-
-total.innerHTML = contacts.length;
-
-pending.innerHTML = contacts.filter(
-
-c=>c.status=="Pending"
-
-).length;
-
-done.innerHTML = contacts.filter(
-
-c=>c.status=="Completed"
-
-).length;
-
+  updateDashboard();
 }
 
 // =============================
-// Render
+// Contact List Pages
 // =============================
 
-function render(){
+function getListState() {
+  const searchEl = document.getElementById("search");
+  const sortEl = document.getElementById("sortSelect");
+  const pageEl = document.getElementById("currentPage");
 
-contactList.innerHTML="";
-
-const sortedContacts = [...contacts].sort((a,b)=>{
-
-if(a.status==="Pending" && b.status==="Completed") return -1;
-
-if(a.status==="Completed" && b.status==="Pending") return 1;
-
-return 0;
-
-});
-
-sortedContacts.forEach(c=>{
-
-contactList.innerHTML += `
-
-<div class="contact">
-
-<h3>${c.name}</h3>
-
-<p>
-
-<b>📞</b>
-
-${c.phone}
-
-</p>
-
-<p>
-
-${c.note}
-
-</p>
-
-<span class="status ${c.status=="Completed" ? "done":"pending"}">
-
-${c.status}
-
-</span>
-
-<div class="actions">
-
-<button
-class="edit"
-onclick="editContact(${c.id})">
-<i class="fa-solid fa-pen"></i>
-Edit
-</button>
-
-${
-c.status=="Pending"
-?
-`
-<button
-class="complete"
-onclick="completeContact(${c.id})">
-<i class="fa-solid fa-check"></i>
-Done
-</button>
-
-<button
-class="whatsapp"
-onclick="sendWhatsApp('${c.name}','${c.phone}',${c.id})">
-<i class="fa-brands fa-whatsapp"></i>
-WhatsApp
-</button>
-`
-:
-""
+  return {
+    query: searchEl ? searchEl.value.trim() : "",
+    sortBy: sortEl ? sortEl.value : "newest",
+    page: pageEl ? Number(pageEl.value) || 1 : 1,
+  };
 }
 
-<button
-class="delete"
-onclick="deleteContact(${c.id})">
-<i class="fa-solid fa-trash"></i>
-Delete
-</button>
+function renderContactCard(contact, pageType) {
+  const noteHtml = contact.note
+    ? `<p class="contact-note"><i class="fa-solid fa-note-sticky"></i> ${escapeHtml(contact.note)}</p>`
+    : "";
 
-</div>
+  const isCompleted = contact.status === "Completed";
+  const statusClass = isCompleted ? "done" : "pending";
 
+  let completedHtml = "";
+  if (pageType === "completed" || (pageType === "all" && isCompleted)) {
+    const formatted = formatCompletedAt(contact.completedAt);
+    completedHtml = formatted
+      ? `<div class="completed-time">
+          <span class="completed-label">Completed</span>
+          <span>${formatted.datePart}</span>
+          <span>${formatted.timePart}</span>
+        </div>`
+      : `<div class="completed-time"><span class="completed-label">Completed</span></div>`;
+  }
 
+  const statusBadge =
+    pageType === "all"
+      ? `<span class="status ${statusClass}">${contact.status}</span>`
+      : "";
 
-</div>
+  const whatsappBtn =
+    pageType === "pending" || (pageType === "all" && !isCompleted)
+      ? `<button class="whatsapp" data-action="whatsapp" data-id="${contact.id}">
+          <i class="fa-brands fa-whatsapp"></i> WhatsApp
+        </button>`
+      : "";
 
-`;
+  const actionsClass =
+    pageType === "completed" || (pageType === "all" && isCompleted)
+      ? "actions actions-two"
+      : "actions";
 
-});
+  return `
+    <div class="contact">
+      <h3><i class="fa-solid fa-user"></i> ${escapeHtml(contact.name)}</h3>
+      <p><i class="fa-solid fa-phone"></i> ${escapeHtml(contact.phone)}</p>
+      ${noteHtml}
+      ${statusBadge}
+      ${completedHtml}
+      <div class="${actionsClass}">
+        <button class="edit" data-action="edit" data-id="${contact.id}">
+          <i class="fa-solid fa-pen"></i> Edit
+        </button>
+        ${whatsappBtn}
+        <button class="delete" data-action="delete" data-id="${contact.id}">
+          <i class="fa-solid fa-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  `;
+}
 
-dashboard();
+function renderPagination(pagination, container) {
+  if (!container) return;
 
+  const { page, totalPages, start, end, total } = pagination;
+
+  if (total === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const pages = buildPageNumbers(page, totalPages);
+
+  container.innerHTML = `
+    <div class="pagination-info">Showing ${start}–${end} of ${total.toLocaleString()}</div>
+    <div class="pagination-controls">
+      <button class="page-btn" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>
+        <i class="fa-solid fa-chevron-left"></i> Previous
+      </button>
+      <div class="page-numbers">
+        ${pages
+          .map((p) =>
+            p === "..."
+              ? `<span class="page-ellipsis">...</span>`
+              : `<button class="page-num ${p === page ? "active" : ""}" data-page="${p}">${p}</button>`
+          )
+          .join("")}
+      </div>
+      <button class="page-btn" data-page="${page + 1}" ${page >= totalPages ? "disabled" : ""}>
+        Next <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  `;
+}
+
+function buildPageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const pages = [1];
+
+  if (current > 3) pages.push("...");
+
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  for (let i = start; i <= end; i += 1) {
+    pages.push(i);
+  }
+
+  if (current < total - 2) pages.push("...");
+  pages.push(total);
+
+  return pages;
+}
+
+function renderContactListPage(pageType) {
+  const listEl = document.getElementById("contactList");
+  const paginationEl = document.getElementById("pagination");
+  const emptyEl = document.getElementById("emptyState");
+  const pageInput = document.getElementById("currentPage");
+  const pageHeader = document.querySelector(".page-header h1");
+  const pageSubtitle = document.querySelector(".page-subtitle");
+
+  if (!listEl) return;
+
+  const resolvedType = pageType === "pending" ? getPageType() : pageType;
+
+  if (pageHeader && resolvedType === "all") {
+    pageHeader.innerHTML = '<i class="fa-solid fa-users"></i> All Contacts';
+    if (pageSubtitle) pageSubtitle.textContent = "Browse your full contact list";
+  } else if (pageHeader && resolvedType === "pending") {
+    pageHeader.innerHTML = '<i class="fa-solid fa-clock"></i> Pending Contacts';
+    if (pageSubtitle) pageSubtitle.textContent = "Send WhatsApp messages to move contacts to Completed";
+  }
+
+  contacts = loadContacts();
+  const state = getListState();
+  const statusFilter =
+    resolvedType === "pending" ? "Pending" : resolvedType === "completed" ? "Completed" : null;
+
+  let filtered = filterContacts(contacts, { status: statusFilter, query: state.query });
+  filtered = sortContacts(filtered, state.sortBy, resolvedType);
+
+  const pagination = paginateContacts(filtered, state.page, PAGE_SIZE);
+  if (pageInput) pageInput.value = pagination.page;
+
+  if (pagination.total === 0) {
+    listEl.innerHTML = "";
+    if (emptyEl) {
+      emptyEl.style.display = "block";
+      if (resolvedType === "all") {
+        emptyEl.querySelector("h3").textContent = "No contacts yet";
+        emptyEl.querySelector("p").textContent = "Add contacts from the Home page or import a CSV file.";
+      } else if (resolvedType === "pending") {
+        emptyEl.querySelector("h3").textContent = "No pending contacts";
+        emptyEl.querySelector("p").textContent = "Add contacts from the Home page or import a CSV file.";
+      }
+    }
+  } else {
+    if (emptyEl) emptyEl.style.display = "none";
+    listEl.innerHTML = pagination.items
+      .map((contact) => renderContactCard(contact, resolvedType))
+      .join("");
+  }
+
+  renderPagination(pagination, paginationEl);
+  updateNavCounts();
+}
+
+function goToPage(page) {
+  const pageInput = document.getElementById("currentPage");
+  if (pageInput) pageInput.value = page;
+  renderContactListPage(document.body.dataset.page);
+}
+
+function initListPage(pageType) {
+  const searchEl = document.getElementById("search");
+  const sortEl = document.getElementById("sortSelect");
+  const listEl = document.getElementById("contactList");
+  const paginationEl = document.getElementById("pagination");
+
+  if (searchEl) {
+    searchEl.addEventListener("input", () => {
+      const pageInput = document.getElementById("currentPage");
+      if (pageInput) pageInput.value = 1;
+      renderContactListPage(pageType);
+    });
+  }
+
+  if (sortEl) {
+    sortEl.addEventListener("change", () => {
+      const pageInput = document.getElementById("currentPage");
+      if (pageInput) pageInput.value = 1;
+      renderContactListPage(pageType);
+    });
+  }
+
+  if (listEl) {
+    listEl.addEventListener("click", handleContactAction);
+  }
+
+  if (paginationEl) {
+    paginationEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-page]");
+      if (!btn || btn.disabled) return;
+      goToPage(Number(btn.dataset.page));
+    });
+  }
+
+  renderContactListPage(pageType);
 }
 
 // =============================
-// Search
-// =============================
-
-search.onkeyup=()=>{
-
-let value=search.value.toLowerCase();
-
-let cards=document.querySelectorAll(".contact");
-
-cards.forEach(card=>{
-
-card.style.display=
-
-card.innerText.toLowerCase().includes(value)
-
-?
-
-"block"
-
-:
-
-"none";
-
-});
-
-};
-
-// =============================
-// Reset Status
-// =============================
-
-document.getElementById("resetBtn").onclick = async () => {
-
-if(!await showConfirm("Reset Status", "Reset all contacts to Pending?", "Reset")) return;
-
-contacts.forEach(c=>{
-c.status="Pending";
-});
-
-saveStorage();
-render();
-toast("All contacts reset to Pending");
-
-};
-
-// =============================
-// Clear All Contacts
-// =============================
-
-document.getElementById("clearBtn").onclick = async () => {
-
-if(!await showConfirm("Clear All", "Delete ALL contacts?", "Delete All")) return;
-
-contacts = [];
-
-saveStorage();
-
-render();
-
-toast("All contacts deleted");
-
-};
-
-// =============================
-// Export CSV
-// =============================
-
-document.getElementById("exportBtn").onclick=()=>{
-
-let csv="Name,Phone,Note,Status\n";
-
-contacts.forEach(c=>{
-
-csv+=`${c.name},${c.phone},${c.note},${c.status}\n`;
-
-});
-
-let blob=new Blob([csv]);
-
-let a=document.createElement("a");
-
-a.href=URL.createObjectURL(blob);
-
-a.download="contacts.csv";
-
-a.click();
-
-toast("Contacts exported");
-
-};
-
-// =============================
-// Import CSV
-// =============================
-
-document.getElementById("csvFile").addEventListener(
-
-"change",
-
-function(e){
-
-let file=e.target.files[0];
-
-if(!file) return;
-
-let reader=new FileReader();
-
-reader.onload=function(){
-
-let rows=reader.result.split("\n");
-
-rows.shift();
-
-rows.forEach(r=>{
-
-let cols=r.split(",");
-
-if(cols.length>=2){
-
-contacts.push({
-
-id:Date.now()+Math.random(),
-
-name:cols[0],
-
-phone:cols[1],
-
-note:cols[2]||"",
-
-status:cols[3]||"Pending"
-
-});
-
-}
-
-});
-
-saveStorage();
-
-render();
-
-toast("Contacts imported");
-
-};
-
-reader.readAsText(file);
-
-e.target.value="";
-
-}
-
-);
-
-// =============================
-// Start
-// =============================
-
-render();
-
-
-// ============================
-// Progress Bar
-// ============================
-
-function updateProgress(){
-
-let completed = contacts.filter(
-
-c=>c.status=="Completed"
-
-).length;
-
-let percent=0;
-
-if(contacts.length>0){
-
-percent=Math.round(
-
-(completed/contacts.length)*100
-
-);
-
-}
-
-document.getElementById("progressBar").style.width=percent+"%";
-
-document.getElementById("progressText").innerHTML=percent+"%";
-
-}
-
-// ============================
-// Toast
-// ============================
-
-function toast(msg){
-
-const t=document.getElementById("toast");
-
-t.innerHTML=msg;
-t.className="toast";
-
-t.style.display="block";
-
-setTimeout(()=>{
-
-t.style.display="none";
-
-},2000);
-
-}
-
-function toastWarning(msg){
-
-const t=document.getElementById("toast");
-
-t.innerHTML=msg;
-t.className="toast toast-warning";
-
-t.style.display="block";
-
-setTimeout(()=>{
-
-t.style.display="none";
-
-},2500);
-
-}
-
-// ============================
 // Theme
-// ============================
-
-document.getElementById("themeBtn").onclick=()=>{
-
-document.body.classList.toggle("light");
-
-toast("Theme Changed");
-
-};
-
-// ============================
-// Dashboard Update
-// ============================
-
-const oldDashboard = dashboard;
-
-dashboard=function(){
-
-oldDashboard();
-
-updateProgress();
-
-};
-
-// =============================
-// WhatsApp
 // =============================
 
-function sendWhatsApp(name, phone, id){
+function initTheme() {
+  const themeBtn = document.getElementById("themeBtn");
+  if (!themeBtn) return;
 
-const message = waMessage.replace(/\{name\}/g, name);
-
-const isMobile =
-/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-const url = isMobile
-? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-: `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
-
-contacts = contacts.map(c=>{
-if(c.id==id){
-c.status="Completed";
+  themeBtn.onclick = () => {
+    document.body.classList.toggle("light");
+    toast("Theme changed");
+  };
 }
-return c;
-});
 
-saveStorage();
-render();
+// =============================
+// Page Bootstrap
+// =============================
 
-window.open(url,"_blank");
+function refreshCurrentPage() {
+  const page = document.body.dataset.page;
 
+  updateNavCounts();
+
+  if (page === "home") {
+    updateDashboard();
+  } else {
+    initNav();
+    renderContactListPage(page);
+  }
 }
+
+function initApp() {
+  initNav();
+  initConfirmModal();
+  initAddModal();
+  initEditModal();
+  initModalBackdrop();
+  initTheme();
+
+  const page = document.body.dataset.page;
+
+  if (page === "home") {
+    initHomePage();
+  } else if (page === "pending" || page === "completed") {
+    initListPage(page);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", initApp);
