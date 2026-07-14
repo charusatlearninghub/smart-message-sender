@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Pending Contacts — Smart Message Sender</title>
+
+<link rel="stylesheet" href="style.css">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+</head>
+
+<body data-page="pending">
+
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="nav-brand">
+            <i class="fa-solid fa-address-book"></i>
+            Smart Message Sender
+        </a>
+        <div class="nav-links">
+            <a href="index.html" class="nav-link" data-page="home">
+                <i class="fa-solid fa-house"></i> Home
+            </a>
+            <a href="pending.html" class="nav-link" data-page="pending">
+                <i class="fa-solid fa-clock"></i> Pending (<span id="navPendingCount">0</span>)
+            </a>
+            <a href="completed.html" class="nav-link" data-page="completed">
+                <i class="fa-solid fa-circle-check"></i> Completed (<span id="navCompletedCount">0</span>)
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="page-header">
+        <h1><i class="fa-solid fa-clock"></i> Pending Contacts</h1>
+        <p class="page-subtitle">Send WhatsApp messages to move contacts to Completed</p>
+    </div>
+
+    <div class="list-controls">
+
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search" placeholder="Search by name, phone, or note...">
+        </div>
+
+        <div class="control-group">
+            <label for="sortSelect">Sort</label>
+            <select id="sortSelect">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="az">A–Z</option>
+                <option value="za">Z–A</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="filter-tabs">
+        <a href="pending.html?view=all" class="filter-tab" data-filter="all">All</a>
+        <a href="pending.html" class="filter-tab" data-filter="pending">Pending</a>
+        <a href="completed.html" class="filter-tab" data-filter="completed">Completed</a>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none">
+        <i class="fa-solid fa-inbox"></i>
+        <h3>No pending contacts</h3>
+        <p>Add contacts from the Home page or import a CSV file.</p>
+        <a href="index.html" class="empty-link">Go to Home</a>
+    </div>
+
+    <div id="contactList" class="contact-list"></div>
+
+    <div id="pagination" class="pagination"></div>
+    <input type="hidden" id="currentPage" value="1">
+
+    <div class="theme-switch">
+        <button id="themeBtn">🌙 Dark Mode</button>
+    </div>
+
+</div>
+
+<!-- Edit Contact Popup -->
+
+<div class="popup" id="editPopup">
+    <div class="popup-content">
+        <h2>Edit Contact</h2>
+        <label for="editName">Name</label>
+        <input type="text" id="editName" placeholder="Name">
+        <label for="editPhone">Phone</label>
+        <input type="text" id="editPhone" placeholder="Phone">
+        <label for="editNote">Note</label>
+        <textarea id="editNote" placeholder="Notes"></textarea>
+        <div class="modal-actions">
+            <button type="button" id="cancelEdit" class="btn-cancel">Cancel</button>
+            <button type="button" id="saveEdit" class="btn-save">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Modal -->
+
+<div class="popup" id="confirmModal">
+    <div class="popup-content confirm-content">
+        <h2 id="confirmTitle">Delete Contact</h2>
+        <p id="confirmMessage">Are you sure?</p>
+        <div class="modal-actions">
+            <button type="button" id="confirmCancel" class="btn-cancel">Cancel</button>
+            <button type="button" id="confirmOk" class="btn-danger">Delete</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast">Saved Successfully</div>
+
+<script src="storage.js"></script>
+<script src="message.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

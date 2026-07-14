@@ -4,39 +4,41 @@
 <head>
 
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>🚀 Smart Message Sender</title>
+<title>Home — Smart Message Sender</title>
 
 <link rel="stylesheet" href="style.css">
-
-<link
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
-rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
 
 </head>
 
-<body>
+<body data-page="home">
+
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="nav-brand">
+            <i class="fa-solid fa-address-book"></i>
+            Smart Message Sender
+        </a>
+        <div class="nav-links">
+            <a href="index.html" class="nav-link" data-page="home">
+                <i class="fa-solid fa-house"></i> Home
+            </a>
+            <a href="pending.html" class="nav-link" data-page="pending">
+                <i class="fa-solid fa-clock"></i> Pending (<span id="navPendingCount">0</span>)
+            </a>
+            <a href="completed.html" class="nav-link" data-page="completed">
+                <i class="fa-solid fa-circle-check"></i> Completed (<span id="navCompletedCount">0</span>)
+            </a>
+        </div>
+    </div>
+</nav>
 
 <div class="container">
 
-    <div class="topbar">
-
-        <h1>
-            <i class="fa-solid fa-address-book"></i>
-            🚀 Smart Message Sender
-        </h1>
-
-        <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
-
-            <input
-            type="text"
-            id="search"
-            placeholder="Search Contact...">
-        </div>
-
+    <div class="page-header">
+        <h1><i class="fa-solid fa-chart-pie"></i> Dashboard</h1>
     </div>
 
     <div class="dashboard">
@@ -56,6 +58,24 @@ rel="stylesheet">
             <p>Completed</p>
         </div>
 
+        <div class="card card-highlight">
+            <h2 id="completionPercent">0%</h2>
+            <p>Completion</p>
+        </div>
+
+    </div>
+
+    <div class="progress-section">
+
+        <div class="progress-text">
+            <span>Completion Progress</span>
+            <span id="progressText">0%</span>
+        </div>
+
+        <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
     </div>
 
     <div class="toolbar">
@@ -73,11 +93,7 @@ rel="stylesheet">
         <label class="import">
             <i class="fa-solid fa-upload"></i>
             Import CSV
-            <input
-            type="file"
-            id="csvFile"
-            accept=".csv"
-            hidden>
+            <input type="file" id="csvFile" accept=".csv" hidden>
         </label>
 
         <button id="resetBtn">
@@ -99,9 +115,11 @@ rel="stylesheet">
             WhatsApp Default Message
         </h3>
 
-        <textarea
-        id="waMessage"
-        placeholder="Hello {name}, 👋&#10;&#10;Today's fresh leads are available.&#10;&#10;Reply YES if interested."></textarea>
+        <p class="message-hint">
+            Use placeholders: <code>{name}</code> <code>{phone}</code> <code>{date}</code> <code>{time}</code>
+        </p>
+
+        <textarea id="waMessage" placeholder="Hello {name}, 👋&#10;&#10;Your phone number is {phone}.&#10;&#10;Today's date is {date}."></textarea>
 
         <button id="saveMessageBtn">
             <i class="fa-solid fa-floppy-disk"></i>
@@ -110,39 +128,8 @@ rel="stylesheet">
 
     </div>
 
-    <div id="contactList" class="contact-list"></div>
-
-    <!-- Progress -->
-
-    <div class="progress-section">
-
-        <div class="progress-text">
-
-            Progress
-
-            <span id="progressText">0%</span>
-
-        </div>
-
-        <div class="progress">
-
-            <div
-            id="progressBar"
-            class="progress-bar">
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- Theme -->
-
     <div class="theme-switch">
-
-        <button id="themeBtn">
-            🌙 Dark Mode
-        </button>
-
+        <button id="themeBtn">🌙 Dark Mode</button>
     </div>
 
 </div>
@@ -150,86 +137,33 @@ rel="stylesheet">
 <!-- Add Contact Popup -->
 
 <div class="popup" id="popup">
-
     <div class="popup-content">
-
         <h2>Add Contact</h2>
-
-        <input
-        type="text"
-        id="name"
-        placeholder="Name">
-
-        <input
-        type="text"
-        id="phone"
-        placeholder="Phone">
-
-        <textarea
-        id="note"
-        placeholder="Notes"></textarea>
-
-        <button id="saveContact">
-            Save Contact
-        </button>
-
+        <input type="text" id="name" placeholder="Name">
+        <input type="text" id="phone" placeholder="Phone">
+        <textarea id="note" placeholder="Notes"></textarea>
+        <button id="saveContact">Save Contact</button>
     </div>
-
-</div>
-
-<!-- Edit Contact Popup -->
-
-<div class="popup" id="editPopup">
-
-    <div class="popup-content">
-
-        <h2>Edit Contact</h2>
-
-        <label for="editName">Name</label>
-        <input type="text" id="editName" placeholder="Name">
-
-        <label for="editPhone">Phone</label>
-        <input type="text" id="editPhone" placeholder="Phone">
-
-        <label for="editNote">Note</label>
-        <textarea id="editNote" placeholder="Notes"></textarea>
-
-        <div class="modal-actions">
-            <button type="button" id="cancelEdit" class="btn-cancel">Cancel</button>
-            <button type="button" id="saveEdit" class="btn-save">Save</button>
-        </div>
-
-    </div>
-
 </div>
 
 <!-- Confirm Modal -->
 
 <div class="popup" id="confirmModal">
-
     <div class="popup-content confirm-content">
-
         <h2 id="confirmTitle">Delete Contact</h2>
-
         <p id="confirmMessage">Are you sure?</p>
-
         <div class="modal-actions">
             <button type="button" id="confirmCancel" class="btn-cancel">Cancel</button>
             <button type="button" id="confirmOk" class="btn-danger">Delete</button>
         </div>
-
     </div>
-
 </div>
 
-<!-- Toast -->
+<div id="toast" class="toast">Saved Successfully</div>
 
-<div id="toast" class="toast">
-    Saved Successfully
-</div>
-
+<script src="storage.js"></script>
+<script src="message.js"></script>
 <script src="script.js"></script>
 
 </body>
-
 </html>
